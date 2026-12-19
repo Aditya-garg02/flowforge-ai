@@ -77,13 +77,25 @@ def bootstrap() -> None:
         with connection.cursor() as cursor:
             # Render may briefly overlap deployments. Serialize bootstraps and migrations.
             cursor.execute("SELECT pg_advisory_lock(2026121901)")
-            cursor.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (RUNTIME_ROLE,))
-            action = sql.SQL("ALTER ROLE") if cursor.fetchone() else sql.SQL("CREATE ROLE")
             cursor.execute(
-                sql.SQL("{} {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}").format(
-                    action, role, sql.Literal(password)
-                )
+                "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, "
+                "rolcanlogin FROM pg_roles WHERE rolname = %s",
+                (RUNTIME_ROLE,),
             )
+            privileges = cursor.fetchone()
+            if privileges is None:
+                cursor.execute(
+                    sql.SQL(
+                        "CREATE ROLE {} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD {}"
+                    ).format(role, sql.Literal(password))
+                )
+            else:
+                if any(privileges[:-1]) or not privileges[-1]:
+                    raise ValueError("The existing demo runtime role has unexpected privileges")
+                # A non-superuser managed owner cannot re-specify NOSUPERUSER during ALTER ROLE.
+                cursor.execute(
+                    sql.SQL("ALTER ROLE {} PASSWORD {}").format(role, sql.Literal(password))
+                )
             cursor.execute("REVOKE CREATE ON SCHEMA public FROM PUBLIC")
             cursor.execute(sql.SQL("GRANT USAGE ON SCHEMA public TO {}").format(role))
             migration_env = dict(env, DATABASE_URL=admin.render_as_string(hide_password=False))
