@@ -60,7 +60,7 @@ click-repl==0.4.1
     # via celery
 croniter==6.2.4
     # via -r requirements.in
-cryptography==50.0.2
+cryptography==51.0.1
     # via -r requirements.in
 defusedxml==0.7.1
     # via -r requirements.in
@@ -222,11 +222,7 @@ typing-inspection==0.4.5
     #   pydantic
     #   pydantic-settings
 tzdata==2026.6
-    # via
-    #   -r requirements.in
-    #   kombu
-    #   psycopg
-    #   tzlocal
+    # via -r requirements.in
 tzlocal==5.4.5
     # via celery
 urllib3==2.8.1
