@@ -222,11 +222,7 @@ typing-inspection==0.4.5
     #   pydantic
     #   pydantic-settings
 tzdata==2026.6
-    # via
-    #   -r requirements.in
-    #   kombu
-    #   psycopg
-    #   tzlocal
+    # via -r requirements.in
 tzlocal==5.4.5
     # via celery
 urllib3==2.8.1
@@ -240,7 +236,7 @@ vine==5.1.0
     #   kombu
 wcwidth==0.9.6
     # via prompt-toolkit
-websockets==16.1.1
+websockets==17.4
     # via -r requirements.in
 yarl==1.25.1
     # via aiohttp
