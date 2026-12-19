@@ -43,5 +43,4 @@ databases:
     region: singapore
     databaseName: flowforge_demo
     postgresMajorVersion: "17"
-    diskSizeGB: 1
     ipAllowList: []
