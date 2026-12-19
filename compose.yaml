@@ -1,0 +1,151 @@
+name: flowforge-ai
+
+x-backend-env: &backend-env
+  POSTGRES_DB: ${POSTGRES_DB:-flowforge}
+  POSTGRES_USER: ${POSTGRES_USER:-flowforge}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a password in .env first}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate a password in .env first}
+  SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+  SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+  AUTH_ATTEMPTS_PER_MINUTE: ${AUTH_ATTEMPTS_PER_MINUTE:-20}
+  FLOWFORGE_WEB_PORT: ${FLOWFORGE_WEB_PORT:-3000}
+  FLOWFORGE_API_PORT: ${FLOWFORGE_API_PORT:-8000}
+  ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-null}
+  ENGINE_MAX_RUNS: ${ENGINE_MAX_RUNS:-4}
+  ENGINE_MAX_TASKS: ${ENGINE_MAX_TASKS:-8}
+  ENGINE_TASKS_PER_RUN: ${ENGINE_TASKS_PER_RUN:-4}
+  ENGINE_HTTP_HOSTS: ${ENGINE_HTTP_HOSTS:-[]}
+  ENGINE_WORKER_CONCURRENCY: ${ENGINE_WORKER_CONCURRENCY:-2}
+  ENGINE_WORKER_QUEUES: ${ENGINE_WORKER_QUEUES:-compute,http}
+  ENGINE_WORKER_TIMEOUT: ${ENGINE_WORKER_TIMEOUT:-10}
+  ENGINE_LEASE_SECONDS: ${ENGINE_LEASE_SECONDS:-12}
+  ENGINE_REPUBLISH_SECONDS: ${ENGINE_REPUBLISH_SECONDS:-30}
+  ENGINE_RETRY_BASE: ${ENGINE_RETRY_BASE:-1}
+  ENGINE_OPERATOR_IDS: ${ENGINE_OPERATOR_IDS:-[]}
+  ENGINE_BROKER_URL: ${ENGINE_BROKER_URL:-}
+
+services:
+  db:
+    image: flowforge-postgres:local
+    build: { context: ./infra/postgres }
+    user: "70:70"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-flowforge}
+      POSTGRES_USER: ${POSTGRES_USER:-flowforge}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Generate a password in .env first}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: flowforge-redis:local
+    build: { context: ./infra/redis }
+    user: "999:1000"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Generate a password in .env first}
+    command: ["sh", "-c", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD" --save "" --appendonly no']
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  migrate:
+    build: { context: ./backend, target: runtime }
+    image: flowforge-api:local
+    environment: *backend-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ./backend, target: runtime }
+    image: flowforge-api:local
+    environment:
+      <<: *backend-env
+      AI_PROVIDERS: ${AI_PROVIDERS:-}
+      AI_CREDENTIALS: ${AI_CREDENTIALS:-}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-12}
+      VAULT_KEYS: ${VAULT_KEYS:-}
+      VAULT_PRIMARY_KEY: ${VAULT_PRIMARY_KEY:-}
+      INTEGRATION_DB_HOSTS: ${INTEGRATION_DB_HOSTS:-[]}
+      API_KEY_REQUESTS_PER_MINUTE: ${API_KEY_REQUESTS_PER_MINUTE:-120}
+      REGISTRATION_ENABLED: ${REGISTRATION_ENABLED:-true}
+    ports: ["127.0.0.1:${FLOWFORGE_API_PORT:-8000}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=4).close()"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    image: flowforge-api:local
+    pull_policy: never
+    environment:
+      <<: *backend-env
+      ENGINE_NODE_CREDENTIALS: ${ENGINE_NODE_CREDENTIALS:-}
+      AI_PROVIDERS: ${AI_PROVIDERS:-}
+      AI_CREDENTIALS: ${AI_CREDENTIALS:-}
+      AI_REQUESTS_PER_MINUTE: ${AI_REQUESTS_PER_MINUTE:-12}
+      VAULT_KEYS: ${VAULT_KEYS:-}
+      VAULT_PRIMARY_KEY: ${VAULT_PRIMARY_KEY:-}
+      INTEGRATION_DB_HOSTS: ${INTEGRATION_DB_HOSTS:-[]}
+    command: ["python", "-m", "app.distributed.worker"]
+    restart: on-failure
+    deploy: { replicas: 2 }
+    stop_grace_period: 145s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.distributed.probe", "worker"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+
+  scheduler:
+    image: flowforge-api:local
+    pull_policy: never
+    environment: *backend-env
+    command: ["python", "-m", "app.distributed.scheduler"]
+    restart: on-failure
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.distributed.probe", "scheduler"]
+      interval: 3s
+      timeout: 3s
+      retries: 12
+
+  web:
+    build: { context: ./frontend, target: development }
+    ports: ["127.0.0.1:${FLOWFORGE_WEB_PORT:-3000}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  tests:
+    profiles: [test]
+    build: { context: ./backend, target: test }
+    environment:
+      <<: *backend-env
+      FLOWFORGE_TEST_POSTGRES: "1"
+      FLOWFORGE_TEST_REDIS: "1"
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+volumes:
+  postgres_data:

@@ -1,0 +1,41 @@
+# Jaeger 2.23.0 source, with the reviewed Go dependency lock and official UI.
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS build
+ARG TARGETARCH
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH=/go
+ENV PATH=/usr/local/go/bin:/go/bin:$PATH
+RUN apk add --no-cache ca-certificates curl git \
+    && case "$TARGETARCH" in \
+        amd64) checksum=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 ;; \
+        arm64) checksum=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb ;; \
+        *) exit 1 ;; \
+    esac \
+    && curl -fsSL "https://go.dev/dl/go1.27.5.linux-$TARGETARCH.tar.gz" -o /tmp/go.tar.gz \
+    && echo "$checksum  /tmp/go.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/go.tar.gz -C /usr/local && rm /tmp/go.tar.gz
+WORKDIR /src
+RUN curl -fsSL --retry 3 https://codeload.github.com/jaegertracing/jaeger/tar.gz/d723f91447f29a345c288f37eb8d1ce7807bc0be -o /tmp/jaeger.tar.gz \
+    && tar -xzf /tmp/jaeger.tar.gz --strip-components=1 && rm /tmp/jaeger.tar.gz
+RUN curl -fsSL --retry 3 https://github.com/jaegertracing/jaeger-ui/releases/download/v2.23.0/assets.tar.gz -o /tmp/assets.tar.gz \
+    && echo '67ba4100efe0c24f59a776e2e843eae39a4a5b1b8ee6f141e9a6801c8e51141c  /tmp/assets.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/assets.tar.gz \
+    && cp -r packages/jaeger-ui/build/* cmd/jaeger/internal/extension/jaegerquery/internal/ui/actual/ \
+    && find cmd/jaeger/internal/extension/jaegerquery/internal/ui/actual -type f ! -name .gitignore -exec gzip -n {} \;
+COPY jaeger-lock/go.mod jaeger-lock/go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go build -mod=readonly -p 2 -trimpath \
+    -ldflags '-X github.com/jaegertracing/jaeger/internal/version.commitSHA=d723f91447f29a345c288f37eb8d1ce7807bc0be -X github.com/jaegertracing/jaeger/internal/version.latestVersion=v2.23.0-flowforge.1 -X github.com/jaegertracing/jaeger/internal/version.date=2026-11-04T16:02:09Z' \
+    -o /out/jaeger-linux ./cmd/jaeger
+
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates \
+    && addgroup -g 10001 jaeger && adduser -D -H -u 10001 -G jaeger jaeger
+COPY --from=build /out/jaeger-linux /cmd/jaeger/jaeger-linux
+COPY --from=build /src/cmd/jaeger/sampling-strategies.json /cmd/jaeger/sampling-strategies.json
+COPY --from=build /src/LICENSE /LICENSE
+COPY --from=build /src/NOTICE /NOTICE
+ENV JAEGER_LISTEN_HOST=0.0.0.0
+USER 10001:10001
+VOLUME ["/tmp"]
+EXPOSE 13132 13133 14250 14268 16686 4317 4318 5778 5779 9411
+ENTRYPOINT ["/cmd/jaeger/jaeger-linux"]

@@ -1,0 +1,20 @@
+{
+  "nodes": [
+    {"id": "timer", "type": "schedule_trigger", "config": {"interval_seconds": 60}},
+    {"id": "items", "type": "json_transform", "config": {"path": "/amounts"}},
+    {"id": "order", "type": "sorting", "config": {"direction": "descending"}},
+    {"id": "total", "type": "aggregate", "config": {"operation": "sum"}},
+    {"id": "report", "type": "pdf_generate", "config": {"name": "scheduled-total", "title": "Scheduled total"}}
+  ],
+  "edges": [
+    {"source": "timer", "target": "items"},
+    {"source": "items", "target": "order"},
+    {"source": "order", "target": "total"},
+    {"source": "total", "target": "report"}
+  ],
+  "input_schema": {"amounts": {"type": "array"}},
+  "output_schema": {
+    "total": {"node": "total", "type": "number"},
+    "report": {"node": "report", "type": "object"}
+  }
+}

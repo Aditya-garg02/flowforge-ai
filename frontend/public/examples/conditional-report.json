@@ -1,0 +1,25 @@
+{
+  "input_schema": {
+    "approved": { "type": "boolean" },
+    "message": { "type": "string" }
+  },
+  "nodes": [
+    { "id": "start", "type": "manual_trigger" },
+    { "id": "approved", "type": "conditional", "config": { "path": "/approved", "operator": "eq", "value": true } },
+    { "id": "approved_text", "type": "json_transform", "config": { "path": "/message" } },
+    { "id": "format", "type": "data_transform", "config": { "operation": "uppercase" }, "priority": 5 },
+    { "id": "original_text", "type": "json_transform", "config": { "path": "/message" } },
+    { "id": "join", "type": "merge" },
+    { "id": "record", "type": "logging", "config": { "message": "The approval report was generated." } }
+  ],
+  "edges": [
+    { "source": "start", "target": "approved" },
+    { "source": "approved", "target": "approved_text", "when": true },
+    { "source": "approved", "target": "original_text", "when": false },
+    { "source": "approved_text", "target": "format" },
+    { "source": "format", "target": "join" },
+    { "source": "original_text", "target": "join" },
+    { "source": "join", "target": "record" }
+  ],
+  "output_schema": { "report": { "node": "record", "type": "array" } }
+}

@@ -1,0 +1,2 @@
+workers,tasks_per_second,duration_seconds,success_rate,failure_rate,recovery_seconds,scaling_efficiency,workflow_p50_seconds,workflow_p95_seconds,workflow_p99_seconds,queue_wait_p95_seconds
+2,3.870330460812769,25.837587,1.0,0.0,24.198215,,20.44275,24.986444,25.390328,21.836631

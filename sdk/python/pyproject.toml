@@ -1,0 +1,12 @@
+[build-system]
+requires = ["setuptools>=72"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flowforge-client"
+version = "0.7.0"
+description = "Scoped client for the FlowForge AI REST API"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,34 @@
+{
+  "nodes": [
+    {"id": "start", "type": "manual_trigger"},
+    {"id": "ticket", "type": "json_transform", "config": {"path": "/ticket"}},
+    {"id": "parse", "type": "json_parser"},
+    {"id": "route", "type": "switch", "config": {"path": "/severity", "cases": {"urgent": "urgent"}}},
+    {"id": "urgent", "type": "logging", "config": {"message": "Urgent ticket"}},
+    {"id": "standard", "type": "logging", "config": {"message": "Standard ticket"}},
+    {"id": "merge", "type": "merge", "config": {"strategy": "object"}},
+    {"id": "report", "type": "json_generate", "config": {"name": "triage-report"}}
+  ],
+  "edges": [
+    {"source": "start", "target": "ticket"},
+    {"source": "ticket", "target": "parse"},
+    {"source": "parse", "target": "route"},
+    {"source": "route", "target": "urgent", "when": "urgent"},
+    {"source": "route", "target": "standard", "when": "default"},
+    {"source": "urgent", "target": "merge"},
+    {"source": "standard", "target": "merge"},
+    {"source": "merge", "target": "report"}
+  ],
+  "layout": {
+    "start": {"x": 0, "y": 125},
+    "ticket": {"x": 250, "y": 125},
+    "parse": {"x": 500, "y": 125},
+    "route": {"x": 750, "y": 125},
+    "urgent": {"x": 1000, "y": 55},
+    "standard": {"x": 1000, "y": 215},
+    "merge": {"x": 1250, "y": 125},
+    "report": {"x": 1500, "y": 125}
+  },
+  "input_schema": {"ticket": {"type": "string"}},
+  "output_schema": {"artifact": {"node": "report", "type": "object"}}
+}

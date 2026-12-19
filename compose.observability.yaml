@@ -1,0 +1,41 @@
+services:
+  api:
+    environment:
+      METRICS_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://traces:4318
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-0.15}
+  worker:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://traces:4318
+      OTEL_TRACES_SAMPLE_RATIO: ${OTEL_TRACES_SAMPLE_RATIO:-0.15}
+  prometheus:
+    image: flowforge-prometheus:local
+    build: { context: ./infra/observability, dockerfile: Dockerfile.prometheus }
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=1GB"]
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/observability/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  traces:
+    image: flowforge-jaeger:local
+    build: { context: ./infra/observability, dockerfile: Dockerfile.jaeger }
+    command: ["--config", "/etc/jaeger/flowforge.yaml"]
+    volumes:
+      - ./infra/observability/jaeger.yaml:/etc/jaeger/flowforge.yaml:ro
+    ports: ["127.0.0.1:${JAEGER_PORT:-16686}:16686"]
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:16686/"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+volumes:
+  prometheus_data:

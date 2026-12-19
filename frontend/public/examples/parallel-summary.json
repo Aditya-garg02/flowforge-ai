@@ -1,0 +1,28 @@
+{
+  "input_schema": { "amounts": { "type": "array" } },
+  "nodes": [
+    { "id": "start_total", "type": "manual_trigger" },
+    { "id": "start_count", "type": "manual_trigger" },
+    { "id": "total_values", "type": "json_transform", "config": { "path": "/amounts" } },
+    { "id": "count_values", "type": "json_transform", "config": { "path": "/amounts" } },
+    { "id": "positive", "type": "filter", "config": { "operator": "gt", "value": 0 } },
+    { "id": "total", "type": "aggregate", "config": { "operation": "sum" } },
+    { "id": "count", "type": "aggregate", "config": { "operation": "count" } },
+    { "id": "join", "type": "merge" },
+    { "id": "record", "type": "logging", "config": { "message": "The amount summary was generated." } }
+  ],
+  "edges": [
+    { "source": "start_total", "target": "total_values" },
+    { "source": "start_count", "target": "count_values" },
+    { "source": "total_values", "target": "positive" },
+    { "source": "positive", "target": "total" },
+    { "source": "count_values", "target": "count" },
+    { "source": "total", "target": "join" },
+    { "source": "count", "target": "join" },
+    { "source": "join", "target": "record" }
+  ],
+  "output_schema": {
+    "positive_total": { "node": "total", "type": "number" },
+    "count": { "node": "count", "type": "number" }
+  }
+}

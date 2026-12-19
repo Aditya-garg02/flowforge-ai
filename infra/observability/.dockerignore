@@ -1,0 +1,8 @@
+*
+!jaeger-lock/
+!jaeger-lock/go.mod
+!jaeger-lock/go.sum
+!prometheus-lock/
+!prometheus-lock/go.mod
+!prometheus-lock/go.sum
+!prometheus-lock/go.work.sum

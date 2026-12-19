@@ -1,0 +1,55 @@
+groups:
+  - name: flowforge-runtime
+    interval: 30s
+    rules:
+      - alert: FlowForgeApiErrorRateHigh
+        expr: |
+          sum(rate(flowforge_api_requests_total{status_class=~"5xx"}[5m]))
+          /
+          clamp_min(sum(rate(flowforge_api_requests_total[5m])), 0.001) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: FlowForge API error rate is above 5 percent
+          description: Inspect correlated API logs and traces before changing workers.
+      - alert: FlowForgeQueueBacklogGrowing
+        expr: sum(flowforge_queue_depth) > 100 and deriv(sum(flowforge_queue_depth)[10m:]) > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: FlowForge queue backlog is growing
+          description: Check worker capacity, leases, and downstream service latency.
+      - alert: FlowForgeDeadLettersPresent
+        expr: flowforge_dead_letters > 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: FlowForge has dead-lettered task dispatches
+          description: Review the task queue and replay only safe, idempotent work.
+      - alert: FlowForgeWorkerHeartbeatLoss
+        expr: flowforge_workers_missed_heartbeat > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: FlowForge worker heartbeat missed
+          description: Inspect worker health and stale lease reconciliation.
+      - alert: FlowForgeSchedulerLag
+        expr: flowforge_scheduler_lag > 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: FlowForge scheduled triggers are overdue
+          description: Inspect scheduler health and database lock contention.
+      - alert: FlowForgeDatabaseConnectionsHigh
+        expr: sum(flowforge_database_connections{state=~"active|idle in transaction"}) > 80
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: FlowForge database connection usage is high
+          description: Check pool sizing, long requests, and PostgreSQL capacity.

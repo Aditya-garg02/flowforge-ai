@@ -1,0 +1,125 @@
+name: flowforge-lab
+
+x-lab-env: &lab-env
+  POSTGRES_DB: flowforge_lab
+  POSTGRES_USER: lab
+  POSTGRES_PASSWORD: ${LAB_POSTGRES_PASSWORD:?Generate dedicated lab credentials with benchmarks/cluster.py}
+  REDIS_PASSWORD: ${LAB_REDIS_PASSWORD:?Generate dedicated lab credentials with benchmarks/cluster.py}
+  LAB_ENABLED: "true"
+  LAB_MAX_TASKS: ${LAB_MAX_TASKS:-1000}
+  SESSION_COOKIE_SECURE: "false"
+  FLOWFORGE_API_PORT: ${LAB_API_PORT:-8408}
+  FLOWFORGE_WEB_PORT: ${LAB_WEB_PORT:-4408}
+  ENGINE_WORKER_CONCURRENCY: ${LAB_WORKER_CONCURRENCY:-2}
+  ENGINE_WORKER_QUEUES: compute
+  ENGINE_LEASE_SECONDS: "5"
+  ENGINE_WORKER_TIMEOUT: "7"
+  ENGINE_REPUBLISH_SECONDS: "8"
+  ENGINE_RETRY_BASE: "0.35"
+
+services:
+  db:
+    image: flowforge-postgres:local
+    build: { context: ./infra/postgres }
+    user: "70:70"
+    environment:
+      POSTGRES_DB: flowforge_lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: ${LAB_POSTGRES_PASSWORD:?Generate dedicated lab credentials}
+    volumes: [lab_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "lab", "-d", "flowforge_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    mem_limit: 768m
+    cpus: 2
+  redis:
+    image: flowforge-redis:local
+    build: { context: ./infra/redis }
+    user: "999:1000"
+    environment:
+      REDIS_PASSWORD: ${LAB_REDIS_PASSWORD:?Generate dedicated lab credentials}
+    command: ["sh", "-c", 'exec docker-entrypoint.sh redis-server --requirepass "$$REDIS_PASSWORD" --save "" --maxmemory 96mb --maxmemory-policy noeviction']
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    mem_limit: 160m
+    cpus: 0.5
+  migrate:
+    image: flowforge-lab-api:local
+    build: { context: ./backend, target: runtime }
+    environment: *lab-env
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db: { condition: service_healthy }
+  api:
+    image: flowforge-lab-api:local
+    environment: *lab-env
+    networks: [default, ingress]
+    labels: { io.flowforge.environment: lab }
+    ports: ["127.0.0.1:${LAB_API_PORT:-8408}:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/readyz', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+    cpus: 1
+    mem_limit: 384m
+  scheduler:
+    image: flowforge-lab-api:local
+    environment: *lab-env
+    labels: { io.flowforge.environment: lab }
+    command: ["python", "-m", "app.distributed.scheduler"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.distributed.probe", "scheduler"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    cpus: 1
+    mem_limit: 384m
+  worker:
+    image: flowforge-lab-api:local
+    environment: *lab-env
+    labels: { io.flowforge.environment: lab }
+    command: ["python", "-m", "app.distributed.worker"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-m", "app.distributed.probe", "worker"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    stop_grace_period: 15s
+    cpus: 1
+    mem_limit: 384m
+  web:
+    profiles: [console]
+    build: { context: ./frontend, target: development }
+    networks: [default, ingress]
+    ports: ["127.0.0.1:${LAB_WEB_PORT:-4408}:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 3s
+      timeout: 4s
+      retries: 12
+    mem_limit: 96m
+
+networks:
+  default:
+    internal: true
+  ingress:
+
+volumes:
+  lab_data:

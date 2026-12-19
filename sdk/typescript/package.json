@@ -1,0 +1,9 @@
+{
+  "name": "@flowforge/rest-client",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "exports": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": ["dist"]
+}

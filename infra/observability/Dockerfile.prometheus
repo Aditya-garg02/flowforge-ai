@@ -1,0 +1,49 @@
+# Prometheus 3.17.0 with its official embedded UI and patched Go libraries.
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS build
+ARG TARGETARCH
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOPATH=/go
+ENV PATH=/usr/local/go/bin:/go/bin:$PATH
+RUN apk add --no-cache ca-certificates curl git \
+    && case "$TARGETARCH" in \
+        amd64) checksum=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 ;; \
+        arm64) checksum=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb ;; \
+        *) exit 1 ;; \
+    esac \
+    && curl -fsSL "https://go.dev/dl/go1.27.5.linux-$TARGETARCH.tar.gz" -o /tmp/go.tar.gz \
+    && echo "$checksum  /tmp/go.tar.gz" | sha256sum -c - \
+    && tar -xzf /tmp/go.tar.gz -C /usr/local && rm /tmp/go.tar.gz
+RUN apk add --no-cache bash gzip findutils coreutils
+WORKDIR /src
+RUN curl -fsSL --retry 3 https://codeload.github.com/prometheus/prometheus/tar.gz/09044a3c117f4690a75518ae0ef591a9c7181939 -o /tmp/prometheus.tar.gz \
+    && tar -xzf /tmp/prometheus.tar.gz --strip-components=1 && rm /tmp/prometheus.tar.gz
+RUN curl -fsSL --retry 3 https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-web-ui-3.17.0.tar.gz -o /tmp/ui.tar.gz \
+    && echo '7ccce00ce1179e1b9efb28c82b63b6bed11b6503be9a371cb364f6be9cb84d01  /tmp/ui.tar.gz' | sha256sum -c - \
+    && tar -xzf /tmp/ui.tar.gz -C web/ui && bash scripts/compress_assets.sh
+COPY prometheus-lock/go.mod prometheus-lock/go.sum prometheus-lock/go.work.sum ./
+# The upstream remove_all_sd build tag preserves static, file and HTTP
+# discovery, and excludes cloud discovery (including the obsolete AWS SDK).
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    go list -mod=readonly -deps -tags netgo,builtinassets,remove_all_sd ./cmd/prometheus ./cmd/promtool > /tmp/compiled-dependencies \
+    && ! grep -q '^github.com/aws/aws-sdk-go/' /tmp/compiled-dependencies \
+    && go build -mod=readonly -p 2 -tags netgo,builtinassets,remove_all_sd -trimpath \
+       -ldflags '-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=flowforge-security-build' \
+       -o /out/prometheus ./cmd/prometheus \
+    && go build -mod=readonly -p 2 -tags netgo,builtinassets,remove_all_sd -trimpath \
+       -ldflags '-X github.com/prometheus/common/version.Version=3.17.0 -X github.com/prometheus/common/version.Revision=09044a3c117f4690a75518ae0ef591a9c7181939 -X github.com/prometheus/common/version.Branch=flowforge-security-build' \
+       -o /out/promtool ./cmd/promtool
+
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+RUN apk upgrade --no-cache && apk add --no-cache ca-certificates \
+    && install -d -o 65534 -g 65534 /prometheus /etc/prometheus
+COPY --from=build /out/prometheus /bin/prometheus
+COPY --from=build /out/promtool /bin/promtool
+COPY --from=build /src/documentation/examples/prometheus.yml /etc/prometheus/prometheus.yml
+COPY --from=build /src/LICENSE /LICENSE
+COPY --from=build /src/NOTICE /NOTICE
+USER 65534:65534
+WORKDIR /prometheus
+VOLUME ["/prometheus"]
+EXPOSE 9090
+ENTRYPOINT ["/bin/prometheus"]
+CMD ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]

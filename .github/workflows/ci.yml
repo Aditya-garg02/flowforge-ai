@@ -1,0 +1,101 @@
+name: FlowForge AI checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Backend checks
+        working-directory: backend
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip check
+          ruff check .
+          ruff format --check .
+          pytest -q
+      - name: Check repository publication candidates
+        run: python infra/check_release_files.py
+      - name: Frontend checks
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm run test:components
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Generate development environment
+        shell: pwsh
+        run: ./infra/Initialize-DevEnvironment.ps1
+      - name: Validate production configuration and proxy image
+        run: |
+          POSTGRES_BOOTSTRAP_PASSWORD=$(openssl rand -hex 32) \
+          POSTGRES_MIGRATOR_PASSWORD=$(openssl rand -hex 32) \
+          POSTGRES_PASSWORD=$(openssl rand -hex 32) \
+          REDIS_PASSWORD=$(openssl rand -hex 32) \
+          VAULT_KEYS="{\"ci\":\"$(openssl rand -hex 32)\"}" \
+          VAULT_PRIMARY_KEY=ci \
+          FLOWFORGE_TLS_CERT_DIR="$RUNNER_TEMP/flowforge-tls" \
+          docker compose --env-file .env.production.example -f compose.yaml -f compose.production.yaml config --quiet
+          docker build --target production -t flowforge-https:ci frontend
+          cert_dir="$RUNNER_TEMP/flowforge-tls"
+          mkdir -m 755 "$cert_dir"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+            -addext subjectAltName=DNS:localhost -keyout "$cert_dir/privkey.pem" -out "$cert_dir/fullchain.pem" 2>/dev/null
+          sudo chown 10001:10001 "$cert_dir/privkey.pem"
+          sudo chmod 400 "$cert_dir/privkey.pem"
+          docker run --rm -e FLOWFORGE_DOMAIN=localhost \
+            --mount "type=bind,source=$cert_dir,target=/run/flowforge-tls,readonly" flowforge-https:ci -t
+      - name: PostgreSQL and Redis integration tests
+        run: docker compose --profile test run --rm --build tests
+      - name: Start the Compose stack
+        run: docker compose up --build --detach --wait --scale worker=2
+      - name: Proxy recovers after an API container replacement
+        run: |
+          docker compose up --detach --force-recreate --no-deps --wait api
+          curl --fail --retry 5 --retry-delay 2 --retry-all-errors http://127.0.0.1:3000/readyz
+      - name: Browser tests
+        working-directory: frontend
+        run: npm run test:e2e
+      - name: Isolated Celery cluster tests
+        working-directory: backend
+        env:
+          FLOWFORGE_TEST_CLUSTER: "1"
+        run: pytest -q tests/test_distributed_cluster.py
+      - name: Start designated lab
+        run: python benchmarks/cluster.py up --console --workers 2
+      - name: Lab browser authorization and cancellation
+        working-directory: frontend
+        env:
+          FLOWFORGE_LAB_BROWSER: "1"
+          FLOWFORGE_BASE_URL: http://127.0.0.1:4408
+        run: npm run test:e2e -- --grep 'authorized operator can launch'
+      - name: Show service status
+        if: always()
+        run: docker compose ps --all
+      - name: Stop services
+        if: always()
+        run: docker compose down
+      - name: Stop designated lab
+        if: always()
+        run: if [ -f .env.lab ]; then python benchmarks/cluster.py down; fi

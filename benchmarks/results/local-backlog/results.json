@@ -1,0 +1,368 @@
+{
+  "system": {
+    "host": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "logical_cpus_host": 16,
+    "docker_vm": {
+      "os": "linux",
+      "arch": "x86_64",
+      "logical_cpus": 16,
+      "memory_bytes": 7966953472,
+      "engine_version": "29.9.3"
+    }
+  },
+  "methodology": "One trial per configuration. Each trial uses freshly created synthetic workflows with equivalent input, topology and task delays. Throughput divides successful tasks by experiment submission-to-settlement time. Queue wait measures dispatch creation to worker claim. Percentiles use linear interpolation of observed durations. Worker CPU and memory are sampled using Docker stats at approximately three-second intervals. Worker recovery measures time to first successful retry. Scheduler recovery measures time to final workflow completion after the requested restart.",
+  "trials": [
+    {
+      "workers": 4,
+      "concurrency_per_worker": 2,
+      "reported_status": "completed",
+      "workload": {
+        "tasks": 1000,
+        "delay_ms": 20,
+        "scenario": "baseline",
+        "topology": "parallel",
+        "deadline_seconds": 300,
+        "tasks_per_workflow": 100
+      },
+      "started_at": "2026-12-16T07:34:04.410429+00:00",
+      "finished_at": "2026-12-16T07:34:49.367429+00:00",
+      "fault": null,
+      "fault_at": null,
+      "recovery_seconds": null,
+      "peak_ready_tasks_observed": 771,
+      "observation_timeouts": 0,
+      "measurements": {
+        "duration_seconds": 44.957,
+        "tasks_per_second": 22.243477100340325,
+        "workflows": {
+          "succeeded": 10,
+          "failed": 0,
+          "cancelled": 0
+        },
+        "tasks": {
+          "succeeded": 1000
+        },
+        "success_rate": 1.0,
+        "failure_rate": 0.0,
+        "retry_attempts": 0,
+        "workflow_latency_seconds": {
+          "p50": 22.98899,
+          "p95": 41.296604,
+          "p99": 42.688969
+        },
+        "queue_wait_seconds": {
+          "p50": 19.212169,
+          "p95": 29.113133,
+          "p99": 31.293926
+        },
+        "attempt_duration_seconds": {
+          "p50": 0.221086,
+          "p95": 0.352047,
+          "p99": 0.461247
+        },
+        "first_recovered_at": null,
+        "latest_workflow_finished_at": "2026-12-16T07:34:49.347459+00:00"
+      },
+      "resource_samples": [
+        {
+          "at": "2026-12-16T07:34:06.731856+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "18.90%",
+              "MemPerc": "56.38%",
+              "MemUsage": "216.5MiB / 384MiB",
+              "NetIO": "1.74MB / 612kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "17.65%",
+              "MemPerc": "56.54%",
+              "MemUsage": "217.1MiB / 384MiB",
+              "NetIO": "1.7MB / 608kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "38.83%",
+              "MemPerc": "56.14%",
+              "MemUsage": "215.6MiB / 384MiB",
+              "NetIO": "287kB / 93.9kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "39.53%",
+              "MemPerc": "56.17%",
+              "MemUsage": "215.7MiB / 384MiB",
+              "NetIO": "286kB / 92.8kB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:12.758283+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "28.11%",
+              "MemPerc": "56.41%",
+              "MemUsage": "216.6MiB / 384MiB",
+              "NetIO": "3.59MB / 840kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "28.85%",
+              "MemPerc": "56.27%",
+              "MemUsage": "216.1MiB / 384MiB",
+              "NetIO": "3.89MB / 871kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "47.16%",
+              "MemPerc": "56.27%",
+              "MemUsage": "216.1MiB / 384MiB",
+              "NetIO": "2.59MB / 395kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "43.50%",
+              "MemPerc": "56.36%",
+              "MemUsage": "216.4MiB / 384MiB",
+              "NetIO": "2.43MB / 376kB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:18.034804+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "38.93%",
+              "MemPerc": "56.46%",
+              "MemUsage": "216.8MiB / 384MiB",
+              "NetIO": "5.98MB / 1.13MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "46.59%",
+              "MemPerc": "56.52%",
+              "MemUsage": "217MiB / 384MiB",
+              "NetIO": "5.97MB / 1.12MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "29.52%",
+              "MemPerc": "56.29%",
+              "MemUsage": "216.2MiB / 384MiB",
+              "NetIO": "4.58MB / 636kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "31.73%",
+              "MemPerc": "56.35%",
+              "MemUsage": "216.4MiB / 384MiB",
+              "NetIO": "4.46MB / 616kB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:24.166882+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "49.34%",
+              "MemPerc": "56.33%",
+              "MemUsage": "216.3MiB / 384MiB",
+              "NetIO": "8.15MB / 1.39MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "30.39%",
+              "MemPerc": "56.43%",
+              "MemUsage": "216.7MiB / 384MiB",
+              "NetIO": "7.82MB / 1.35MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "30.21%",
+              "MemPerc": "56.26%",
+              "MemUsage": "216MiB / 384MiB",
+              "NetIO": "6.93MB / 917kB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 0B",
+              "CPUPerc": "30.68%",
+              "MemPerc": "56.35%",
+              "MemUsage": "216.4MiB / 384MiB",
+              "NetIO": "6.65MB / 882kB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:30.271056+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "67.64%",
+              "MemPerc": "56.36%",
+              "MemUsage": "216.4MiB / 384MiB",
+              "NetIO": "10.3MB / 1.65MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "31.27%",
+              "MemPerc": "56.49%",
+              "MemUsage": "216.9MiB / 384MiB",
+              "NetIO": "9.97MB / 1.61MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "27.70%",
+              "MemPerc": "56.41%",
+              "MemUsage": "216.6MiB / 384MiB",
+              "NetIO": "9.02MB / 1.17MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "23.43%",
+              "MemPerc": "56.48%",
+              "MemUsage": "216.9MiB / 384MiB",
+              "NetIO": "8.68MB / 1.13MB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:35.809661+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "30.86%",
+              "MemPerc": "56.69%",
+              "MemUsage": "217.7MiB / 384MiB",
+              "NetIO": "12.2MB / 1.88MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 8.19kB",
+              "CPUPerc": "26.30%",
+              "MemPerc": "56.43%",
+              "MemUsage": "216.7MiB / 384MiB",
+              "NetIO": "12.2MB / 1.87MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "45.20%",
+              "MemPerc": "56.20%",
+              "MemUsage": "215.8MiB / 384MiB",
+              "NetIO": "11MB / 1.41MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "44.83%",
+              "MemPerc": "56.49%",
+              "MemUsage": "216.9MiB / 384MiB",
+              "NetIO": "10.6MB / 1.36MB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:41.842866+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 12.3kB",
+              "CPUPerc": "48.86%",
+              "MemPerc": "66.71%",
+              "MemUsage": "256.2MiB / 384MiB",
+              "NetIO": "13.7MB / 2.33MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 12.3kB",
+              "CPUPerc": "50.25%",
+              "MemPerc": "66.61%",
+              "MemUsage": "255.8MiB / 384MiB",
+              "NetIO": "13.7MB / 2.29MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "66.70%",
+              "MemPerc": "66.65%",
+              "MemUsage": "255.9MiB / 384MiB",
+              "NetIO": "12.5MB / 1.82MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "53.10%",
+              "MemPerc": "66.92%",
+              "MemUsage": "257MiB / 384MiB",
+              "NetIO": "11.9MB / 1.7MB",
+              "PIDs": "6"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:34:47.807478+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 12.3kB",
+              "CPUPerc": "27.98%",
+              "MemPerc": "66.74%",
+              "MemUsage": "256.3MiB / 384MiB",
+              "NetIO": "16MB / 2.61MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 12.3kB",
+              "CPUPerc": "49.38%",
+              "MemPerc": "67.05%",
+              "MemUsage": "257.5MiB / 384MiB",
+              "NetIO": "15.9MB / 2.56MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "26.66%",
+              "MemPerc": "66.59%",
+              "MemUsage": "255.7MiB / 384MiB",
+              "NetIO": "14.8MB / 2.09MB",
+              "PIDs": "6"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "26.11%",
+              "MemPerc": "66.83%",
+              "MemUsage": "256.6MiB / 384MiB",
+              "NetIO": "14.4MB / 2.06MB",
+              "PIDs": "6"
+            }
+          ]
+        }
+      ],
+      "scaling_efficiency": null
+    }
+  ]
+}

@@ -1,0 +1,136 @@
+{
+  "system": {
+    "host": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 25 Model 68 Stepping 1, AuthenticAMD",
+    "logical_cpus_host": 16,
+    "docker_vm": {
+      "os": "linux",
+      "arch": "x86_64",
+      "logical_cpus": 16,
+      "memory_bytes": 7966953472,
+      "engine_version": "29.9.3"
+    }
+  },
+  "methodology": "One trial per configuration. Each trial uses freshly created synthetic workflows with equivalent input, topology and task delays. Throughput divides successful tasks by experiment submission-to-settlement time. Queue wait measures dispatch creation to worker claim. Percentiles use linear interpolation of observed durations. Worker CPU and memory are sampled using Docker stats at approximately three-second intervals. Worker recovery measures time to first successful retry. Scheduler recovery measures time to final workflow completion after the requested restart.",
+  "trials": [
+    {
+      "workers": 2,
+      "concurrency_per_worker": 2,
+      "reported_status": "completed",
+      "workload": {
+        "tasks": 100,
+        "delay_ms": 35,
+        "scenario": "retry_exhaustion",
+        "topology": "sequential",
+        "deadline_seconds": 300,
+        "tasks_per_workflow": 20
+      },
+      "started_at": "2026-12-16T07:33:28.362169+00:00",
+      "finished_at": "2026-12-16T07:33:40.058499+00:00",
+      "fault": null,
+      "fault_at": null,
+      "recovery_seconds": null,
+      "peak_ready_tasks_observed": 5,
+      "observation_timeouts": 0,
+      "measurements": {
+        "duration_seconds": 11.69633,
+        "tasks_per_second": 8.122205854314986,
+        "workflows": {
+          "succeeded": 0,
+          "failed": 5,
+          "cancelled": 0
+        },
+        "tasks": {
+          "failed": 5,
+          "succeeded": 95
+        },
+        "success_rate": 0.95,
+        "failure_rate": 0.05,
+        "retry_attempts": 10,
+        "workflow_latency_seconds": {
+          "p50": 11.100452,
+          "p95": 11.171155,
+          "p99": 11.172187
+        },
+        "queue_wait_seconds": {
+          "p50": 0.081217,
+          "p95": 0.152414,
+          "p99": 0.217914
+        },
+        "attempt_duration_seconds": {
+          "p50": 0.066198,
+          "p95": 0.091563,
+          "p99": 0.112891
+        },
+        "first_recovered_at": null,
+        "latest_workflow_finished_at": "2026-12-16T07:33:40.043083+00:00"
+      },
+      "resource_samples": [
+        {
+          "at": "2026-12-16T07:33:29.929225+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "49.53%",
+              "MemPerc": "55.81%",
+              "MemUsage": "214.3MiB / 384MiB",
+              "NetIO": "188kB / 163kB",
+              "PIDs": "4"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "47.97%",
+              "MemPerc": "55.89%",
+              "MemUsage": "214.6MiB / 384MiB",
+              "NetIO": "165kB / 153kB",
+              "PIDs": "4"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:33:35.713784+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "40.28%",
+              "MemPerc": "56.02%",
+              "MemUsage": "215.1MiB / 384MiB",
+              "NetIO": "1.09MB / 451kB",
+              "PIDs": "4"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "26.54%",
+              "MemPerc": "56.20%",
+              "MemUsage": "215.8MiB / 384MiB",
+              "NetIO": "1.11MB / 453kB",
+              "PIDs": "5"
+            }
+          ]
+        },
+        {
+          "at": "2026-12-16T07:33:41.293964+00:00",
+          "workers": [
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "8.22%",
+              "MemPerc": "55.87%",
+              "MemUsage": "214.6MiB / 384MiB",
+              "NetIO": "1.4MB / 538kB",
+              "PIDs": "4"
+            },
+            {
+              "BlockIO": "0B / 4.1kB",
+              "CPUPerc": "0.11%",
+              "MemPerc": "55.73%",
+              "MemUsage": "214MiB / 384MiB",
+              "NetIO": "1.4MB / 537kB",
+              "PIDs": "4"
+            }
+          ]
+        }
+      ],
+      "scaling_efficiency": null
+    }
+  ]
+}

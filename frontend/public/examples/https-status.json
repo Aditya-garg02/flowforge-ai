@@ -1,0 +1,6 @@
+{
+  "nodes": [
+    { "id": "fetch", "type": "http_request", "config": { "url": "https://example.com/", "method": "GET", "response_format": "text" }, "timeout_seconds": 15 }
+  ],
+  "output_schema": { "status": { "node": "fetch", "port": "status", "type": "number" } }
+}
