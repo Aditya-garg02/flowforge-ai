@@ -1,0 +1,30 @@
+# Bounded single-instance demo for Render's free web service.
+FROM node:24-alpine@sha256:0b019592717d952c939500c73f855a8441f7b6d0b9ad4b4cdcaf086c7de477c4 AS frontend
+WORKDIR /app
+COPY frontend/package.json frontend/package-lock.json frontend/.npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+RUN npm run build
+
+FROM redis:7.4-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe AS broker
+RUN apk upgrade --no-cache
+
+FROM python:3.12-alpine@sha256:3ed2b2d6f92e4b4fce1ae0ea0e6759f05799626387ec288962e947565ab7d3dc AS runtime
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 FLOWFORGE_RUNTIME_DIR=/run/flowforge
+WORKDIR /srv/flowforge
+RUN apk upgrade --no-cache \
+    && apk add --no-cache nginx=1.30.9-r0 nginx-mod-http-headers-more=1.30.9-r0 ca-certificates \
+    && addgroup -g 10001 flowforge && adduser -D -H -u 10001 -G flowforge flowforge \
+    && install -d -m 0700 -o flowforge -g flowforge /run/flowforge
+COPY backend/requirements.txt ./
+RUN pip install --disable-pip-version-check --no-cache-dir -r requirements.txt \
+    && pip check && pip uninstall --yes setuptools pip
+COPY backend/alembic.ini ./
+COPY backend/app ./app
+COPY backend/migrations ./migrations
+COPY --from=broker /usr/local/bin/redis-server /usr/local/bin/redis-server
+COPY --from=frontend /app/dist /usr/share/nginx/html
+COPY infra/render/ ./render/
+USER flowforge
+EXPOSE 10000
+CMD ["python", "render/start.py"]
