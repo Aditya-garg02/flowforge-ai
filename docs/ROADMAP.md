@@ -10,7 +10,7 @@
 | **6 · AI assistance** | Delivered optional OpenAI-compatible and Ollama providers, enabled AI nodes, schema-validated proposals, versioned agents with scoped approved tools, error diagnosis, and graph optimization |
 | **7 · Integration and developer platform** | Delivered encrypted workspace connections, team membership and invitations, approval nodes, a curated template gallery, scoped API keys, audit and usage views, and SDKs |
 | **8 · Observability and systems lab** | Delivered Prometheus metrics and alerts, Jaeger execution tracing, structured service logs, isolated synthetic workload experiments, benchmark artifacts, and extended test automation. Grafana was retired during release security review. |
-| **v1.0 release candidate** | Audited the eight phases, tightened worker and webhook controls, added single-host HTTPS deployment with separate database roles, and passed the edge and distributed verification gates. The release retains source-built Prometheus and Jaeger. Publication awaits sequential owner approval. [Release audit](RELEASE_AUDIT.md) |
+| **v1.0 release candidate** | Audited the eight phases, tightened worker and webhook controls, added single-host HTTPS deployment with separate database roles, and passed the edge and distributed verification gates. The release retains source-built Prometheus and Jaeger. The public portfolio demo runs on free Render and Neon services. [Release audit](RELEASE_AUDIT.md) |
 
 Future work includes identity providers, account recovery, notification delivery for invitations, hosted telemetry retention, sustained performance tests, and target-environment availability and recovery qualification.
 

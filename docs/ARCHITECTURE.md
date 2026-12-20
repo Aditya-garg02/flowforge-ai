@@ -24,6 +24,8 @@ flowchart LR
 - PostgreSQL stores users, memberships, sessions, workflow drafts, immutable definitions, run and task state, node logs, and workflow audit events. Execution foreign keys bind the run to both its workspace workflow and its specific published version.
 - Redis maintains transient authentication counters and carries Celery task messages. Compose keeps Redis and PostgreSQL on the application network. In development Nginx and the API publish on host loopback. The production overlay publishes only Nginx on the selected interface, mounts TLS certificates read-only, and uses a separate ingress network.
 
+The hosted portfolio profile retains the same data ownership and execution engine. A single free Render web instance runs Nginx, the API, scheduler, one Celery worker and a loopback Redis broker. Neon PostgreSQL owns durable state through a direct certificate-verified TLS connection. The scheduler polls every two seconds in that profile. The distributed Compose defaults and optional private telemetry remain available for self-hosted deployments. [Hosted deployment](DEPLOYMENT.md#cloud-hosted-demo)
+
 ## Authorization and mutations
 
 Registration writes the user, personal workspace, owner membership, and initial session in one transaction. Login issues a fresh random token and revokes the prior browser token when present. The database stores the SHA-256 digest and an absolute UTC expiry. See [security](SECURITY.md) for the cookie and origin controls.

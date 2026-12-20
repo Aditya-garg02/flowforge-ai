@@ -97,7 +97,7 @@ The owner approved retirement of Grafana and its bundled datasource plugins duri
 
 ## Hosted portfolio demo
 
-The source repository was published and the Render free-tier demo deployed on 2026-12-20. The hosted console, authentication and actual nine-task workflow execution were verified through its public HTTPS endpoint. The profile uses a single web instance with the existing API, scheduler, one Celery worker and loopback Redis, backed by private managed PostgreSQL. External integrations, AI providers, and the systems lab are intentionally unconfigured or disabled in the demo. [Live demo](https://flowforge-ai-demo-icmd.onrender.com) · [Deployment limitations](DEPLOYMENT.md#cloud-hosted-demo)
+The source repository was published and the Render free-tier demo deployed on 2026-12-20. The hosted console, authentication and actual nine-task workflow execution were verified through its public HTTPS endpoint. The profile uses a single Render web instance with the existing API, scheduler, one Celery worker and loopback Redis, backed by a free Neon PostgreSQL 17 database with a verified TLS runtime connection. The original Render database was migrated with matching signatures for all 27 tables and 142 rows, and its connection was cleared from the service. Existing-account login, original execution inspection, new real execution, visual builder, webhook and interval scheduling all passed on the final Neon-only deployment. External integrations, AI providers, and the systems lab are intentionally unconfigured or disabled in the demo. [Live demo](https://flowforge-ai-demo-icmd.onrender.com) · [Deployment limitations](DEPLOYMENT.md#cloud-hosted-demo)
 
 ## Current limits
 
