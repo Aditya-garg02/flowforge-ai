@@ -1,4 +1,5 @@
-# Free, single-instance portfolio demo. The full distributed Compose stack is separate.
+# Free, single-instance portfolio demo with a separate Neon PostgreSQL database.
+# Supply the direct Neon connection through Render's private environment settings.
 services:
   - type: web
     name: flowforge-ai-demo
@@ -10,10 +11,8 @@ services:
     healthCheckPath: /render-health
     autoDeployTrigger: "off"
     envVars:
-      - key: FLOWFORGE_RENDER_DATABASE_URL
-        fromDatabase:
-          name: flowforge-ai-demo-db
-          property: connectionString
+      - key: FLOWFORGE_NEON_DATABASE_URL
+        sync: false
       - key: FLOWFORGE_RENDER_RUNTIME_PASSWORD
         generateValue: true
       - key: FLOWFORGE_RENDER_VAULT_SEED
@@ -36,11 +35,3 @@ services:
         value: "false"
       - key: METRICS_ENABLED
         value: "false"
-
-databases:
-  - name: flowforge-ai-demo-db
-    plan: free
-    region: singapore
-    databaseName: flowforge_demo
-    postgresMajorVersion: "17"
-    ipAllowList: []

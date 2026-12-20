@@ -127,6 +127,14 @@ def bootstrap() -> None:
             )
             cursor.execute("SELECT pg_advisory_unlock(2026121901)")
 
+    if neon:
+        runtime_dsn = runtime.set(drivername="postgresql").render_as_string(hide_password=False)
+        with psycopg.connect(runtime_dsn, connect_timeout=10) as runtime_connection:
+            if not runtime_connection.pgconn.ssl_in_use:
+                raise RuntimeError("The Neon runtime connection must use TLS")
+            runtime_connection.execute("SELECT version_num FROM alembic_version").fetchone()
+        print("FlowForge verified TLS with the restricted Neon runtime credentials.", flush=True)
+
     print("FlowForge demo database migration and runtime grants completed.", flush=True)
     os.execve(sys.executable, [sys.executable, str(HERE / "start.py"), "serve"], env)
 
