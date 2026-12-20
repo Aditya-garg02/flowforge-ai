@@ -22,13 +22,15 @@ HERE = Path(__file__).resolve().parent
 
 def bootstrap() -> None:
     import psycopg
+    from migrate_database import database_url, migrate
     from psycopg import sql
-    from sqlalchemy import make_url
 
-    admin = make_url(os.environ.pop("FLOWFORGE_RENDER_DATABASE_URL"))
-    if admin.get_backend_name() != "postgresql" or not admin.password:
+    source = os.environ.pop("FLOWFORGE_RENDER_DATABASE_URL", "")
+    neon = os.environ.pop("FLOWFORGE_NEON_DATABASE_URL", "")
+    move = os.environ.pop("FLOWFORGE_RENDER_MIGRATE_DATABASE", "false") == "true"
+    if not (source or neon):
         raise ValueError("A managed PostgreSQL URL is required")
-    admin = admin.set(drivername="postgresql+psycopg").update_query_dict({"sslmode": "require"})
+    admin = database_url(neon or source, external=bool(neon))
     password = os.environ.pop("FLOWFORGE_RENDER_RUNTIME_PASSWORD")
     seed = os.environ.pop("FLOWFORGE_RENDER_VAULT_SEED")
     redis_password = os.environ["REDIS_PASSWORD"]
@@ -41,6 +43,11 @@ def bootstrap() -> None:
     parsed = urlsplit(origin)
     if parsed.scheme != "https" or not parsed.hostname or origin != f"https://{parsed.netloc}":
         raise ValueError("An exact HTTPS deployment origin is required")
+
+    if move:
+        if not neon:
+            raise ValueError("A Neon destination is required for migration")
+        migrate(database_url(source, external=False) if source else None, admin)
 
     runtime = admin.set(username=RUNTIME_ROLE, password=password)
     env = dict(os.environ)
@@ -59,6 +66,7 @@ def bootstrap() -> None:
         ENGINE_WORKER_CONCURRENCY="1",
         ENGINE_WORKER_TIMEOUT="45",
         ENGINE_LEASE_SECONDS="75",
+        ENGINE_SCHEDULER_INTERVAL_SECONDS="2" if neon else "0.25",
     )
 
     # The database owner only runs migrations. API, scheduler and worker receive the
@@ -237,10 +245,60 @@ def serve() -> int:
                 child.wait()
 
 
+def serve_maintenance() -> None:
+    """Keep the public origin available without letting the old database receive writes."""
+    os.umask(0o077)
+    port = int(os.environ.get("PORT", "10000"))
+    if port < 1024 or port > 65535 or port in {6379, 8000, 18012, 18013, 19099}:
+        raise ValueError("Invalid maintenance listener port")
+    config = RUNTIME / "maintenance.conf"
+    config.write_text(
+        f"""
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events {{ worker_connections 128; }}
+http {{
+    access_log off;
+    client_body_temp_path /tmp/nginx-client;
+    proxy_temp_path /tmp/nginx-proxy;
+    fastcgi_temp_path /tmp/nginx-fastcgi;
+    uwsgi_temp_path /tmp/nginx-uwsgi;
+    scgi_temp_path /tmp/nginx-scgi;
+    server {{
+        listen {port};
+        server_name _;
+        server_tokens off;
+        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header X-Content-Type-Options nosniff always;
+        location = /render-health {{ return 200 "maintenance\\n"; }}
+        location / {{
+            default_type text/plain;
+            add_header Retry-After 120 always;
+            return 503 "FlowForge AI is briefly unavailable while its database is being migrated. Please try again shortly.\\n";
+        }}
+    }}
+}}
+""",
+        encoding="utf-8",
+    )
+    print(
+        "FlowForge maintenance mode is active; no application database writes are accepted.",
+        flush=True,
+    )
+    os.execvpe(
+        "nginx",
+        ["nginx", "-e", "/dev/stderr", "-c", str(config), "-g", "daemon off;"],
+        {"PATH": os.environ["PATH"]},
+    )
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["serve"]:
         raise SystemExit(serve())
     try:
+        if os.environ.get("FLOWFORGE_RENDER_MAINTENANCE") == "true":
+            serve_maintenance()
         bootstrap()
     except Exception as exc:
         # Connection strings and SQL involving credentials must never reach logs.

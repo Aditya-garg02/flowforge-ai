@@ -24,6 +24,7 @@ frontend/public/swagger-ui/
 !infra/
 !infra/render/
 !infra/render/start.py
+!infra/render/migrate_database.py
 !infra/render/nginx.conf
 **/__pycache__/
 **/.env*

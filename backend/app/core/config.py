@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     engine_worker_concurrency: int = Field(default=2, ge=1, le=32)
     engine_worker_queues: str = "compute,http"
     engine_worker_timeout: int = Field(default=10, ge=3, le=300)
+    engine_scheduler_interval_seconds: float = Field(default=0.25, ge=0.25, le=10)
     engine_lease_seconds: int = Field(default=12, ge=3, le=300)
     engine_republish_seconds: int = Field(default=30, ge=2, le=600)
     engine_retry_base: float = Field(default=1, gt=0, le=30)

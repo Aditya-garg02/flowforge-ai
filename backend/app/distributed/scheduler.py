@@ -217,7 +217,7 @@ def main() -> None:
                 pulse("scheduler")
             except SQLAlchemyError as exc:
                 log.warning("Orchestrator checkpoint unavailable (%s)", type(exc).__name__)
-            stop.wait(0.25)
+            stop.wait(settings.engine_scheduler_interval_seconds)
     finally:
         database.dispose()
         celery.close()
