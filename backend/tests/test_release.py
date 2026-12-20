@@ -73,13 +73,15 @@ def test_production_settings_reject_placeholder_secrets(field, value, monkeypatc
     valid = {
         "database_url": "sqlite://",
         "flowforge_production": True,
+        "session_cookie_secure": True,
+        "lab_enabled": False,
         "allowed_origins": ["https://flowforge.example.com"],
         "postgres_password": token_hex(32),
         "redis_password": token_hex(32),
         "vault_keys": '{"primary":"' + token_hex(32) + '"}',
         "vault_primary_key": "primary",
     }
-    assert Settings(**valid).flowforge_production is True
+    assert Settings(_env_file=None, **valid).flowforge_production is True
     monkeypatch.delenv(field.upper(), raising=False)
     invalid = dict(valid)
     if value is None:
@@ -116,6 +118,8 @@ def test_production_settings_reject_placeholder_secrets(field, value, monkeypatc
 def test_production_rejects_insecure_configuration(overrides, message):
     config = {
         "flowforge_production": True,
+        "session_cookie_secure": True,
+        "lab_enabled": False,
         "allowed_origins": ["https://flowforge.example.com"],
         "postgres_password": token_hex(32),
         "redis_password": token_hex(32),
