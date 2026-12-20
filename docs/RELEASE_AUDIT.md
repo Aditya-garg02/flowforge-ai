@@ -1,6 +1,10 @@
 # FlowForge AI v1.0 release audit
 
-`1.0.0-rc.1` is a local release candidate. Development and single-host HTTPS deployment were exercised with synthetic data. Review the target environment's ingress, recovery, external connectors, and operating controls before enabling public traffic. [Deployment guide](DEPLOYMENT.md)
+`1.0.0-rc.1` is a published release candidate. Development and single-host HTTPS deployment were exercised with synthetic data. The owner-approved free Render demo is also live and verified with a synthetic account and workflow. This is a bounded portfolio deployment with free-hosting availability and data lifetime limits. [Deployment guide](DEPLOYMENT.md) · [Live demo](https://flowforge-ai-demo-icmd.onrender.com)
+
+## Publication and hosted demonstration (2026-12-20)
+
+The approved initial GitHub commit contained 272 eligible files, six real screenshots, the MIT license, and zero Gitleaks findings. The deployment profile added a separate restricted database role, private database networking, secure HTTPS session configuration, and a supervised single worker. Its local combined image scan returned zero findings. Render provisioned only free web and PostgreSQL resources. The cloud database migrations and readiness checks passed, and the live HTTPS smoke test verified account creation, session attributes, origin protections, hidden internal endpoints, API documentation assets, and all nine real tasks in the summary workflow. The observed output was a positive total of 19 and count of 4. The hosted Chromium visual builder regression test passed in 34.9 seconds (one test). The hosted demo is independent of the local Docker stack. Free service sleep and database expiration prevent an always-on guarantee.
 
 ## Production-readiness gate review (2026-12-18)
 

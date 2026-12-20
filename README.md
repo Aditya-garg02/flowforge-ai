@@ -2,11 +2,15 @@
 
 ## Project status
 
-This repository is a local `v1.0.0-rc.1` release candidate. The clean production stack passed PostgreSQL/Redis integration tests, distributed worker recovery tests, frontend checks, and browser verification. Production-mode HTTPS was exercised with synthetic credentials on loopback. All eight freshly scanned production and laboratory image references reported zero vulnerabilities. The observability stack uses source-built Prometheus and Jaeger, following the owner-approved retirement of Grafana during security review. Publication requires owner approval. [Full release audit](docs/RELEASE_AUDIT.md) · [Publication security review](docs/PUBLICATION_SECURITY_REVIEW.md)
+This repository publishes the `v1.0.0-rc.1` release candidate and its free hosted portfolio demo. The full self-hosted stack passed PostgreSQL/Redis integration tests, distributed worker recovery tests, frontend checks, and browser verification. All eight scanned production and laboratory image references and the combined demo image reported zero known vulnerability findings at the release review. The self-hosted observability stack uses source-built Prometheus and Jaeger. [Full release audit](docs/RELEASE_AUDIT.md) · [Publication security review](docs/PUBLICATION_SECURITY_REVIEW.md)
 
 FlowForge AI is a self-hosted workflow orchestration platform with a custom Python DAG engine, a React console, and PostgreSQL-backed execution state. Build routine automations, review workflow changes before publication, and inspect the checkpoints, retries, and outputs of each run. AI takes an optional advisory role.
 
-**Live demo:** A public cloud URL will be added here after the security review, cloud deployment and hosted application smoke test pass. Free hosting may have cold starts and limited background execution. The local quick start below exercises the complete workflow engine.
+**Live demo — [Open FlowForge AI](https://flowforge-ai-demo-icmd.onrender.com)**
+
+Create a free demo account and try the workflow builder. The public HTTPS deployment uses Render and runs independently of the developer's computer. The hosted smoke test registered a synthetic account and completed the nine-node parallel-summary graph with the expected positive total of `19` and count of `4`. The Chromium visual-builder test also passed against the hosted application, covering node editing, versioning, import/export, and execution.
+
+The free demo sleeps after 15 minutes of inactivity and may take a few minutes to wake. It runs one Celery worker slot, so scheduled work pauses while the service sleeps. The free PostgreSQL database expires after 30 days, and local broker data is transient. External integrations and AI providers are unconfigured, and the testing lab is disabled. Use synthetic, non-sensitive data for this demonstration. The full Compose quick start below supports independent distributed workers and the additional infrastructure. [Deployment details](docs/DEPLOYMENT.md) · [Render free-tier limits](https://render.com/docs/free)
 
 ![FlowForge executive dashboard with synthetic workflow runs](docs/screenshots/dashboard.png)
 
@@ -128,4 +132,4 @@ The release candidate measured **8.54, 15.13, and 22.86 successful tasks per sec
 - [Security reporting](SECURITY.md), [credential and network controls](docs/SECURITY.md), and [local release audit](docs/RELEASE_AUDIT.md).
 - [Implementation status](docs/IMPLEMENTATION_STATUS.md), [roadmap](docs/ROADMAP.md), [changelog](CHANGELOG.md), [contribution instructions](CONTRIBUTING.md), and [interview guide](docs/INTERVIEW_GUIDE.md).
 
-The original FlowForge AI code is licensed under the [MIT license](LICENSE), approved by the project owner. The release security review passed, and public repository creation awaits owner approval.
+The original FlowForge AI code is licensed under the [MIT license](LICENSE), approved by the project owner.

@@ -95,6 +95,10 @@ The release audit hardened worker control, webhook authentication, upload handli
 
 The owner approved retirement of Grafana and its bundled datasource plugins during release security review. The source-built Prometheus query and alert console, Jaeger trace search through its UI and stable v3 API, and FlowForge application dashboards remain part of the delivery. Production settings enforce HTTPS origins, secure cookies and separate generated database/broker passwords. API documentation uses pinned local Swagger assets. [Step 1 security review](PUBLICATION_SECURITY_REVIEW.md) · [Observability](OBSERVABILITY.md)
 
+## Hosted portfolio demo
+
+The source repository was published and the Render free-tier demo deployed on 2026-12-20. The hosted console, authentication and actual nine-task workflow execution were verified through its public HTTPS endpoint. The profile uses a single web instance with the existing API, scheduler, one Celery worker and loopback Redis, backed by private managed PostgreSQL. External integrations, AI providers, and the systems lab are intentionally unconfigured or disabled in the demo. [Live demo](https://flowforge-ai-demo-icmd.onrender.com) · [Deployment limitations](DEPLOYMENT.md#cloud-hosted-demo)
+
 ## Current limits
 
 - Workflow input and output contracts use top-level named fields and JSON types. Draft conflicts surface at save time. Live streams carry a bounded recent window and resynchronize current state after interruption.
